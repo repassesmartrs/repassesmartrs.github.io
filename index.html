@@ -78,6 +78,7 @@ main{padding-block:16px 120px}
 .ph .tag.last{left:auto;right:8px;background:var(--red);color:#111}
 .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
 .name{margin:0;font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.desc .orig{display:inline-flex;align-items:center;gap:4px;margin-right:6px;white-space:nowrap}.desc .flag{border-radius:1.5px;box-shadow:0 0 0 .5px rgba(0,0,0,.25);flex:none}
 .desc{font-size:12px;color:var(--muted)}
 .price{margin-top:auto;display:flex;flex-direction:column;gap:1px;padding-top:6px}
 .price b{font:800 21px/1.15 var(--body);font-variant-numeric:tabular-nums;color:#fff;letter-spacing:-.01em}
@@ -209,13 +210,16 @@ function filtered(){
   return D.produtos.filter(p=>(!cat||p.cat===cat)&&words.every(w=>(p.nome+' '+p.cat+' '+(p.desc||'')+' '+(p.selo||'')).toLowerCase().includes(w)));
 }
 const noimg='<span class="noimg">RS</span>';
+const FLAG={US:'<svg class="flag" viewBox="0 0 19 10" width="17" height="9" aria-hidden="true"><rect width="19" height="10" fill="#b22234"/><path d="M0 1.15h19M0 2.7h19M0 4.23h19M0 5.77h19M0 7.3h19M0 8.85h19" stroke="#fff" stroke-width=".77"/><rect width="7.6" height="5.38" fill="#3c3b6e"/></svg>',BR:'<svg class="flag" viewBox="0 0 20 14" width="16" height="11" aria-hidden="true"><rect width="20" height="14" fill="#009c3b"/><path d="M10 1.7 18.3 7 10 12.3 1.7 7z" fill="#ffdf00"/><circle cx="10" cy="7" r="3.1" fill="#002776"/></svg>'};
+const ORIG={US:'Americano',BR:'Nacional'};
+const descHtml=p=>{const f=FLAG[p.origem]; if(!p.desc&&!f) return ''; return `<span class="desc">${f?`<span class="orig" title="${ORIG[p.origem]}">${f}${ORIG[p.origem]}</span>`:''}${p.desc?esc(p.desc):''}</span>`};
 function card(p){
   const inCart=cart[p.id];
   return `<article class="card">
     <button class="ph" data-open="${esc(p.id)}" aria-label="Ver detalhes de ${esc(titulo(p.nome))}">${p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:noimg}${p.selo?`<span class="tag">${esc(p.selo)}</span>`:''}${p.ultimas?'<span class="tag last">Últimas</span>':''}</button>
     <div class="body">
       <p class="name" data-open="${esc(p.id)}">${esc(titulo(p.nome))}</p>
-      ${p.desc?`<span class="desc">${esc(p.desc)}</span>`:''}
+      ${descHtml(p)}
       <div class="price"><span>Atacado · PIX</span><b>${brl(p.preco)}</b></div>
       <button class="add ${inCart?'in':''}" data-add="${esc(p.id)}">${inCart?`No pedido (${inCart})`:'Adicionar ao pedido'}</button>
     </div></article>`;
@@ -250,7 +254,7 @@ function refreshCart(){
 }
 function message(){
   const tot=cartTotal();
-  const lines=Object.entries(cart).map(([id,q])=>{const p=byId(id);return `• ${q}x ${titulo(p.nome)}${p.desc?' ('+p.desc+')':''} · ${brl(p.preco)} un. · ${brl(p.preco*q)}`});
+  const lines=Object.entries(cart).map(([id,q])=>{const p=byId(id);return `• ${q}x ${titulo(p.nome)}${(p.desc||p.origem)?' ('+[ORIG[p.origem],p.desc].filter(Boolean).join(' · ')+')':''} · ${brl(p.preco)} un. · ${brl(p.preco*q)}`});
   const nome=$('nome').value.trim(), loja=$('loja').value.trim(), cidade=$('cidade').value.trim();
   return `Olá! Sou lojista e quero fazer um pedido de atacado:\n\n${lines.join('\n')}\n\nTotal no PIX: ${brl(tot)}\nPagamento: PIX\nEnvio: a combinar`+(nome?`\nNome: ${nome}`:'')+(loja?`\nLoja: ${loja}`:'')+(cidade?`\nCidade: ${cidade}`:'')+`\n\n(Preços do catálogo de ${$('upd').dataset.d||'hoje'})`;
 }
@@ -260,7 +264,7 @@ function closeDrawer(){$('drawer').hidden=true;$('ov').hidden=true;document.body
 function openModal(id){
   const p=byId(id); if(!p) return;
   $('mbox').innerHTML=`<button class="x" id="mclose" aria-label="Fechar">×</button><div class="ph">${p.foto?`<img src="${esc(p.foto)}" alt="">`:noimg}</div>
-  <div class="mbody"><h3>${esc(titulo(p.nome))}</h3>${p.desc?`<span class="desc">${esc(p.desc)}</span>`:''}
+  <div class="mbody"><h3>${esc(titulo(p.nome))}</h3>${descHtml(p)}
   <div class="mprice"><span>Preço de atacado<br>pagamento via PIX</span><b>${brl(p.preco)}</b></div>
   <button class="add" data-add="${esc(p.id)}">Adicionar ao pedido</button></div>`;
   $('modal').hidden=false; document.body.style.overflow='hidden';
